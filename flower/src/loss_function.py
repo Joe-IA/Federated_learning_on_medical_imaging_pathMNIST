@@ -3,6 +3,9 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch import Tensor
 
+
+EPS = 1e-15
+
 class DWFL(nn.Module):
 
     def __init__(self, gamma: float = 2.0) -> None:
@@ -10,7 +13,7 @@ class DWFL(nn.Module):
         self.gamma = gamma
     
     def forward(self, logits: Tensor, targets: Tensor, weights: Tensor) -> Tensor:
-        N, C = logits.shape
+        _, C = logits.shape
 
         log_p = F.log_softmax(logits, dim=-1)
         p = log_p.exp()
@@ -20,16 +23,18 @@ class DWFL(nn.Module):
         else: 
             t = targets.float()
 
-        focal_weight = (1 - p) ** self.gamma
+        focal_weight = ((1.0 - p) ** self.gamma)
 
-        loss = weights.unsqueeze(0) * focal_weight * t * log_p
+        weights = weights.to(logits.device).unsqueeze(0)
+      
+        p_loss = -t * focal_weight * log_p
 
-        return -loss.sum(dim=-1).mean()
+        weighted_loss = weights * p_loss
+
+        return weighted_loss.sum(dim=-1).mean()
 
 
 def f1_per_class(y_pred: Tensor, y_true: Tensor, num_classes: int) -> Tensor:
-
-    EPS = 1e-15
     
     y_pred = torch.argmax(y_pred, dim=1)
 
@@ -48,3 +53,16 @@ def f1_per_class(y_pred: Tensor, y_true: Tensor, num_classes: int) -> Tensor:
 
     return torch.stack(f1_scores)
         
+
+def update_weights_from_f1(all_client_f1: list[Tensor], current_weights: Tensor, alpha: float = 0.5) -> Tensor:
+    if not all_client_f1:
+        return current_weights
+        
+    mean_f1 = torch.stack(all_client_f1).mean(dim=0)
+    
+    numerator = 1.0 - mean_f1
+    denominator = numerator.max() + EPS 
+    new_weights = numerator / denominator 
+
+    updated_weights = alpha * new_weights + (1.0 - alpha) * current_weights
+    return updated_weights

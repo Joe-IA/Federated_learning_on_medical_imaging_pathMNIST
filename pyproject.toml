@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "Federated_learning_on_medical_imaging_pathMNIST"
+name = "Federated-learning-on-medical-imaging-pathMNIST"
 version = "1.0.0"
 description = "Federated learning framework for classification on medical imaging (pathMNIST)"
 license = {file = "LICENSE"}
@@ -22,12 +22,13 @@ fab-format-version = 1
 flwr-version-target = "1.29.0"
 
 [tool.flwr.app.components]
-serverapp = "pytorchexample.server_app:app"
-clientapp = "pytorchexample.client_app:app"
+serverapp = "flower.server_app:app"
+clientapp = "flower.client_app:app"
 
 [tool.flwr.app.config]
-num-server-rounds = 200
-fraction-evaluate = 0.5
-local-epochs = 10
+num-server-rounds = 100
+fraction-evaluate = 1
+local-epochs = 5
 learning-rate = 0.001
 batch-size = 32
+
