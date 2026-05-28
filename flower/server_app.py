@@ -6,6 +6,7 @@ from flower.src.strategy import CustomFedAvg
 from flower.src.task import test
 from flower.src.model import Net
 from flower.src.load_data import load_centralized_dataset
+from src.loss_function import update_weights_from_f1
 
 NUM_CLASSES = 9
 global_weights = torch.ones(NUM_CLASSES)
@@ -15,7 +16,6 @@ def get_global_weights_list():
 
 def aggregate_f1_and_update_weights(metrics):
     global global_weights
-    from src.loss_function import update_weights_from_f1
 
     all_f1 = []
     for _, metric_record in metrics:
@@ -64,7 +64,7 @@ def main(grid: Grid, context: Context) -> None:
     result = strategy.start(
         grid=grid,
         initial_arrays=arrays,
-        train_config=ConfigRecord({"lr": str(lr), "weights": weights_str}),
+        train_config=ConfigRecord({"lr": lr, "weights": weights_str}),
         num_rounds=num_rounds,
         evaluate_fn=global_evaluate,
     )

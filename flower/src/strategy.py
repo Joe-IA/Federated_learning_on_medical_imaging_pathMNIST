@@ -22,5 +22,7 @@ class CustomFedAvg(FedAvg):
     
     def configure_train(self, server_round, arrays, config, grid):
         weights_list = self.fun_get_weights()
-        config["weights"] = ",".join(map(str, weights_list)) 
+        config["weights"] = ",".join(map(str, weights_list))
+        if server_round % 15 == 0 and server_round > 0:
+            config["lr"] *= 0.5
         return super().configure_train(server_round, arrays, config, grid)
