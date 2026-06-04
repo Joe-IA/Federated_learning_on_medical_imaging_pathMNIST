@@ -6,7 +6,7 @@ from flower.src.strategy import CustomFedAvg
 from flower.src.task import test
 from flower.src.model import Net
 from flower.src.load_data import load_centralized_dataset
-from src.loss_function import update_weights_from_f1
+from flower.src.loss_function import update_weights_from_f1
 
 NUM_CLASSES = 9
 global_weights = torch.ones(NUM_CLASSES)

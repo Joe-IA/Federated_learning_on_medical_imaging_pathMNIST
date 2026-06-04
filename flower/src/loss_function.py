@@ -12,24 +12,23 @@ class DWFL(nn.Module):
         super().__init__()
         self.gamma = gamma
     
-    def forward(self, logits: Tensor, targets: Tensor, weights: Tensor) -> Tensor:
-        _, C = logits.shape
+    def forward(self, logits: Tensor, targets: Tensor, weights: Tensor) -> Tensor:        
+        weights = weights.to(logits.device).unsqueeze(0)
+
 
         log_p = F.log_softmax(logits, dim=-1)
         p = log_p.exp()
 
         if targets.dim() == 1:
-            t = F.one_hot(targets, num_classes=C).float()
+            t = F.one_hot(targets, num_classes=logits.shape[-1]).float()
         else: 
             t = targets.float()
 
-        focal_weight = ((1.0 - p) ** self.gamma)
 
-        weights = weights.to(logits.device).unsqueeze(0)
-      
-        p_loss = -t * focal_weight * log_p
-
-        weighted_loss = weights * p_loss
+        p_t = (p * t).sum(dim=-1, keepdim=True) 
+        focal_weight = (1.0 - p_t) ** self.gamma
+        ce_loss = -t * log_p
+        weighted_loss = weights * focal_weight * ce_loss
 
         return weighted_loss.sum(dim=-1).mean()
 
@@ -54,7 +53,7 @@ def f1_per_class(y_pred: Tensor, y_true: Tensor, num_classes: int) -> Tensor:
     return torch.stack(f1_scores)
         
 
-def update_weights_from_f1(all_client_f1: list[Tensor], current_weights: Tensor, alpha: float = 0.5) -> Tensor:
+def update_weights_from_f1(all_client_f1: list[Tensor], current_weights: Tensor, alpha: float = 0.8) -> Tensor:
     if not all_client_f1:
         return current_weights
         
