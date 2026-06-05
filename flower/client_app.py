@@ -2,7 +2,7 @@ import torch
 from flwr.app import ArrayRecord, Context, Message, MetricRecord, RecordDict
 from flwr.clientapp import ClientApp
 
-from flower.src.model import Net
+from flower.src.model import model as MODEL
 from flower.src.load_data import load_data
 from flower.src.task import test as test_fn
 from flower.src.task import train as train_fn
@@ -12,7 +12,7 @@ NUM_CLASSES = 9
 
 @app.train()
 def train(msg: Message, context: Context):
-    model = Net(num_classes=NUM_CLASSES)
+    model = MODEL
     model.load_state_dict(msg.content["arrays"].to_torch_state_dict())
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     model.to(device)
@@ -21,21 +21,13 @@ def train(msg: Message, context: Context):
     num_partitions = context.node_config["num-partitions"]
     batch_size = context.run_config["batch-size"]
     trainloader, _ = load_data(partition_id, num_partitions, batch_size)
-
-    if "config" in msg.content and "weights" in msg.content["config"]:
-        weights_str = msg.content["config"]["weights"]
-        weights_list = [float(w) for w in weights_str.split(",")]
-        weights = torch.tensor(weights_list).to(device)
-    else:
-        weights = torch.ones(NUM_CLASSES).to(device)
         
     train_loss, f1_scores, epochs_time, gpu_stats, acc = train_fn(
         model,
         trainloader,
         context.run_config["local-epochs"],
         context.run_config["learning-rate"],  
-        device,
-        weights
+        device
     )
     
     f1_dict = {f"f1_class_{i}": float(f1_scores[i].item()) for i in range(NUM_CLASSES)}
@@ -56,7 +48,7 @@ def train(msg: Message, context: Context):
 
 @app.evaluate()
 def evaluate(msg: Message, context: Context):
-    model = Net(num_classes=NUM_CLASSES)
+    model = MODEL
     model.load_state_dict(msg.content["arrays"].to_torch_state_dict())
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     model.to(device)
@@ -66,15 +58,8 @@ def evaluate(msg: Message, context: Context):
     batch_size = context.run_config["batch-size"]
     _, valloader = load_data(partition_id, num_partitions, batch_size)
     
-    
-    if "config" in msg.content and "weights" in msg.content["config"]:
-        weights_str = msg.content["config"]["weights"]
-        weights_list = [float(w) for w in weights_str.split(",")]
-        weights = torch.tensor(weights_list).to(device)
-    else:
-        weights = torch.ones(NUM_CLASSES).to(device)
 
-    eval_loss, eval_acc = test_fn(model, valloader, device, weights)
+    eval_loss, eval_acc = test_fn(model, valloader, device)
 
     metrics = {
         "eval_loss": float(eval_loss),

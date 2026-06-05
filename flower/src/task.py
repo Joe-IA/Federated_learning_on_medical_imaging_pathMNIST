@@ -1,13 +1,15 @@
 import torch
 import time
-from flower.src.loss_function import DWFL, f1_per_class
+from torch.nn import CrossEntropyLoss
+
+from flower.src.loss_function import f1_per_class
 
 NUM_CLASSES = 9
 LAMBDA_L1 = 0.001
 
-def train(net, trainloader, epochs, lr, device, weights):
+def train(net, trainloader, epochs, lr, device):
     net.to(device)
-    criterion = DWFL().to(device)
+    criterion = CrossEntropyLoss().to(device)
     optimizer = torch.optim.SGD(net.parameters(), lr=lr, momentum=0.9)
     net.train()
     running_loss, correct = 0.0, 0
@@ -28,7 +30,7 @@ def train(net, trainloader, epochs, lr, device, weights):
 
             optimizer.zero_grad()
             outputs = net(images)
-            loss = criterion(outputs, labels, weights)
+            loss = criterion(outputs, labels)
             l1_norm = sum(p.abs().sum() for p in net.parameters())
             loss = loss + LAMBDA_L1 * l1_norm
             loss.backward()
@@ -57,9 +59,9 @@ def train(net, trainloader, epochs, lr, device, weights):
     return avg_trainloss, f1_scores, epochs_time, gpu_stats, accuracy
 
 
-def test(net, testloader, device, weights):
+def test(net, testloader, device):
     net.to(device)
-    criterion = DWFL().to(device)
+    criterion = CrossEntropyLoss().to(device)
     correct, loss = 0, 0.0
     with torch.no_grad():
         for batch in testloader:
@@ -67,7 +69,7 @@ def test(net, testloader, device, weights):
             images = images.to(device)
             labels = labels.squeeze(-1).long().to(device)
             outputs = net(images)
-            loss += criterion(outputs, labels, weights).item()
+            loss += criterion(outputs, labels).item()
             correct += (torch.max(outputs.data, 1)[1] == labels).sum().item()
             
     accuracy = correct / len(testloader.dataset)

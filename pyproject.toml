@@ -26,9 +26,9 @@ serverapp = "flower.server_app:app"
 clientapp = "flower.client_app:app"
 
 [tool.flwr.app.config]
-num-server-rounds = 120
+num-server-rounds = 100
 fraction-evaluate = 1
-local-epochs = 2
+local-epochs = 3
 learning-rate = 0.001
 batch-size = 32
 
